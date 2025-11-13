@@ -1,0 +1,75 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.*;
+
+public class BillingFrame extends JFrame {
+    JComboBox<Product> cbProducts;
+    JTextField txtQty;
+    JTextArea txtBill;
+    JButton btnAdd, btnSave;
+    List<Product> selectedProducts = new ArrayList<>();
+    List<Integer> quantities = new ArrayList<>();
+
+    public BillingFrame() {
+        setTitle("Supermarket Billing with GST");
+        setSize(500, 500);
+        setLayout(new FlowLayout());
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+
+        cbProducts = new JComboBox<>();
+        for (Product p : BillingDAO.getAllProducts()) cbProducts.addItem(p);
+        txtQty = new JTextField(5);
+        btnAdd = new JButton("Add");
+        btnSave = new JButton("Save Bill");
+        txtBill = new JTextArea(20, 40);
+        txtBill.setEditable(false);
+
+        add(new JLabel("Product:"));
+        add(cbProducts);
+        add(new JLabel("Qty:"));
+        add(txtQty);
+        add(btnAdd);
+        add(new JScrollPane(txtBill));
+        add(btnSave);
+
+        btnAdd.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                try {
+                    Product p = (Product) cbProducts.getSelectedItem();
+                    int q = Integer.parseInt(txtQty.getText());
+                    selectedProducts.add(p);
+                    quantities.add(q);
+                    txtBill.append(p.name + " x " + q + " = ₹" + (p.price * q) + "\n");
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(null, "Enter valid quantity");
+                }
+            }
+        });
+
+        btnSave.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                double subtotal = 0;
+                for (int i = 0; i < selectedProducts.size(); i++) {
+                    subtotal += selectedProducts.get(i).price * quantities.get(i);
+                }
+                double gst = subtotal * 0.18;
+                double total = subtotal + gst;
+
+                txtBill.append("\nSubtotal: ₹" + subtotal);
+                txtBill.append("\nGST (18%): ₹" + gst);
+                txtBill.append("\nTotal: ₹" + total + "\n\n--- Bill Saved ---\n");
+
+                BillingDAO.saveBill(subtotal, gst, total, selectedProducts, quantities);
+                selectedProducts.clear();
+                quantities.clear();
+            }
+
+        });
+    }
+}
+public class Main {
+    public static void main(String[] args) {
+        new BillingFrame().setVisible(true);
+    }
+}
